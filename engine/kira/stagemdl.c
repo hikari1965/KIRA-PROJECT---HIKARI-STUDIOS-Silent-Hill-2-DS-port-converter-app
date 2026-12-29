@@ -110,12 +110,22 @@ static bool shown(const Place *p) {
     return !demo_has_kind(p->kind);                                           // a scene moves its own copy
 }
 static int slot_of(int model) { for (int i = 0; i < MAXM; i++) if (s_m[i].b && s_m[i].model == model) return i; return -1; }
-static int load(int model) {
+int heap_raw(void); void room_spare(int n); int g_propNo, g_propNoKB;      // objects refused for want of memory, and how much was free
+static int load(int model, bool close) {
     int at = -1; for (int i = 0; i < MAXM; i++) { if (!s_m[i].b) { at = i; break; } if (s_m[i].used + 30 < s_tick && (at < 0 || s_m[i].used < s_m[at].used)) at = i; }
     if (at < 0) return -1;
     if (s_m[at].b) drop(at);
-    struct mallinfo mi = mallinfo(); if ((int)((char *)getHeapLimit() - (char *)getHeapEnd()) + (int)mi.fordblks < 300 * 1024) return -1;       // scenes and rooms go first
-    const Idx *x = &s_ix[model]; u8 *b = memalign(32, (x->size + 31) & ~31); if (!b) return -1;
+    const Idx *x = &s_ix[model];
+#ifndef PROP_OLD
+    // The next room is made ready down to 320 KB; an object was refused below 300: after a car or two the body with the gate key never came (AKIRA, KIRA 17).
+    room_spare(300 * 1024 + x->size);
+#endif
+    int raw = heap_raw(), least = (close ? 130 : 300) * 1024;                 // scenes and rooms go first, but what lies near James must be there
+#ifdef PROP_OLD
+    least = 300 * 1024;
+#endif
+    u8 *b = raw < least ? NULL : memalign(32, (x->size + 31) & ~31);
+    if (!b) { static u32 said; g_propNo++; g_propNoKB = raw >> 10; if (!said || s_tick - said > 600) { said = s_tick; log_add("  %s has no memory (%d KB free)\n", x->name, raw >> 10); } return -1; }
     fseek(s_f, x->off, SEEK_SET); if (fread(b, 1, x->size, s_f) != x->size) { free(b); return -1; }
     DC_FlushRange(b, x->size); s_m[at].b = b; s_m[at].model = model; s_m[at].used = s_tick;
     const Hdr *hd = (const Hdr *)b; const Tex *t = (const Tex *)(b + sizeof(Hdr) + hd->ngrp * sizeof(Grp));
@@ -216,7 +226,7 @@ void stagemdl_draw(void) {
     for (int k = 0; k < n; k++) {
         Place *p = &s_p[o[k].i]; const Idx *ix = &s_ix[p->model]; if (g_propTris > most) break;
         int m = slot_of(p->model);
-        if (m < 0) { if (loaded && !g_demoOn) continue; loaded = true; m = load(p->model); if (m < 0) continue; }
+        if (m < 0) { if (loaded && !g_demoOn) continue; loaded = true; m = load(p->model, o[k].d < 8 * 256); if (m < 0) continue; }
         s_m[m].used = s_tick;
         fx x = p->at[0], y = p->at[1], z = p->at[2];
         if (p->lum < 0) p->lum = lum_at(x, y, z);
@@ -317,7 +327,7 @@ bool stagemdl_view(int item, int turn) {
     if (model < 0) return false;
     s_tick += 40;
     if (model != s_vmodel) stagemdl_view_end();                               // one at a time: they filled the memory, and after fifteen nothing was shown
-    int m = slot_of(model); if (m < 0) { m = load(model); if (m < 0) { stagemdl_unload(); m = load(model); } s_vown = m; }           // (room models may make place: nobody sees the room now)
+    int m = slot_of(model); if (m < 0) { m = load(model, true); if (m < 0) { stagemdl_unload(); m = load(model, true); } s_vown = m; }           // (room models may make place: nobody sees the room now)
     if (m < 0) return false;
     s_m[m].used = s_tick;
     const u8 *b = s_m[m].b; const Hdr *hd = (const Hdr *)b; const Grp *g = (const Grp *)(hd + 1); const Tex *tx = (const Tex *)(g + hd->ngrp); const Lst *ls = (const Lst *)(tx + hd->ntex);

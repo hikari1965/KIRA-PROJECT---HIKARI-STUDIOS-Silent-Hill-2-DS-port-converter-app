@@ -8,7 +8,7 @@
 #include "sh2cam.h"
 #include "events.h"
 #ifndef KIRA_ZOOM
-#define KIRA_ZOOM 1.45f                 // 1 = the original's lens (1.15 and 1.30 in the builds before: James was still small on the real DS)
+#define KIRA_ZOOM 1.60f                 // 1 = the original's lens (1.15, 1.30 and 1.45 in the builds before; closer still: AKIRA, 2026-12-29)
 #endif
 
 static _VC_ROAD_DATA *s_roads, *s_list[2]; static char s_area[3]; static bool s_started;
@@ -123,7 +123,9 @@ bool gcam_update(fx *ex, fx *ey, fx *ez, fx *tx, fx *ty, fx *tz, bool *cut) {
           wx = x > a ? x - a : x < -a ? x + a : 0; wy = lo > hi ? (lo + hi) * .5f : lo > 0 ? lo : hi < 0 ? hi : 0;
       }
       if (cut_) sx = wx, sy = wy; else sx += (wx - sx) * .3f, sy += (wy - sy) * .3f;
-      sx = sx > m ? m : sx < -m ? -m : sx; sy = sy > m ? m : sy < -m ? -m : sy;                                       // inside the original's picture
+      // Inside the original's picture. Out of doors it may go up to 70 % of half a picture further towards his feet: in the cemetery the original cuts them off, and he runs out below.
+      float down = seen && g_room.name[0] == 'c' ? .70f : 0, mu = m + (Y[0] > Y[1] ? down : 0), ml = m + (Y[0] < Y[1] ? down : 0);
+      sx = sx > m ? m : sx < -m ? -m : sx; sy = sy > mu ? mu : sy < -ml ? -ml : sy;
       float ax = sx * 299 / z, ay = sy * 224 / z; float w[3]; for (int i = 0; i < 3; i++) w[i] = l[i] + r[i] * ax + u[i] * ay;
       *tx = LX(e[0] + w[0] * d); *ty = LY(e[1] + w[1] * d); *tz = LZ(e[2] + w[2] * d);
       z *= zoom; }

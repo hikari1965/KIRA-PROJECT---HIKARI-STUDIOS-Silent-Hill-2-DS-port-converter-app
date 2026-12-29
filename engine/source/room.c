@@ -441,6 +441,8 @@ static bool ds_give(u32 n, void *who) {
     }
     snprintf(s_dNo, sizeof s_dNo, "%s", s_d.name); s_dNoT = g_vbl + 480; log_add("  (%s gives its memory back, step %d: %lu bytes for %lx)\n", s_d.name, s_d.step, n, (u32)who); ds_drop(); return true;
 }
+// so much must be free now: the room made ready gives back what it has taken (objects in the picture come before a quicker door)
+void room_spare(int n) { int h = heap_raw(); if (h < n) ds_give(n - h, NULL); }
 void ds_want(const char *name) {
     if (s_d.on && !strcmp(s_d.name, name)) return;
     ds_drop(); if (!strcmp(name, g_room.name) || (!strcmp(name, s_dNo) && g_vbl - s_dNoT < 120)) return;
