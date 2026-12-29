@@ -44,3 +44,7 @@ elif c == 'opening':                               # GAME PACK OUT : the script 
         q = i.convert('RGB').resize((256, 192), Image.LANCZOS).quantize(colors=255, dither=Image.FLOYDSTEINBERG); c5 = (q.getpalette() + [0] * 765)[:765]
         open('%s/%s.pic' % (O, n), 'wb').write(b'HPIC' + struct.pack('<HH', 256, 192) + struct.pack('<256H', 0, *(c5[3 * k] >> 3 | c5[3 * k + 1] >> 3 << 5 | c5[3 * k + 2] >> 3 << 10 for k in range(255))) + bytes(v + 1 for v in q.tobytes()))
     car = tex('p_incar').crop((0, 64, 512, 448)); save(car, 'incar'); car.alpha_composite(tex('p_incar_map').resize((300, 300), Image.LANCZOS), (106, 40)); save(car, 'incar_map'); save(tex('p_redpaper').crop((0, 64, 512, 448)), 'redpaper')
+    # the part of the town map around the road and the forest, for the lower screen (engine/source/ui.c shows it at double size)
+    d = open(G + '/data/pic/map/outmap.tex', 'rb').read(); m = Image.fromarray(decode_dxt(d[-1024 * 1024:], 1024, 1024, 3)).convert('RGB').crop((440, 500, 960, 900)).resize((128, 96), Image.LANCZOS).point(lambda v: int(v * .8))
+    q = m.quantize(colors=192, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG); c5 = (q.getpalette() + [0] * 576)[:576]
+    open(O + '/map.hkp', 'wb').write(struct.pack('<4sHHHH', b'HKP1', 128, 96, 192, 16) + struct.pack('<192H', *(c5[3 * k] >> 3 | c5[3 * k + 1] >> 3 << 5 | c5[3 * k + 2] >> 3 << 10 for k in range(192))) + bytes(v + 16 for v in q.tobytes()))

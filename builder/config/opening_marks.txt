@@ -1,0 +1,5 @@
+er01 112 80 Observation Deck - Restroom
+ob01 112 80 Observation Deck
+ca04 98 66 Forest path
+ca12 92 58 Forest - the well
+ca11 70 40 Cemetery

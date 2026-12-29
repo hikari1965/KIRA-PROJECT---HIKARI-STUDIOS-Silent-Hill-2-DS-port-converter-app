@@ -21,10 +21,10 @@
 
 typedef struct __attribute__((packed)) {
     char magic[4]; u16 version, nflags;
-    u32 nstr, o_soff, o_str, nroom, o_room, nzone, o_zone, ncode, o_code, o_start, pc_new, pc_loaded, nwall, o_wall, r2, r3;
+    u32 nstr, o_soff, o_str, nroom, o_room, nzone, o_zone, ncode, o_code, o_start, pc_new, pc_loaded, nwall, o_wall, o_poly, r3;
 } HksHeader;
-typedef struct __attribute__((packed)) { u16 name, room; s16 x0, z0, x1, z1; u16 flags, pad; u32 pc; } HksZone;
-typedef struct __attribute__((packed)) { u16 room, on; s16 x0, z0, x1, z1; } HksWall;   // zone flags: 1 use, 2 once, 4 touch
+typedef struct __attribute__((packed)) { u16 name, room; s16 x0, z0, x1, z1; u16 flags, poly; u32 pc; } HksZone;
+typedef struct __attribute__((packed)) { u16 room, on; s16 x0, z0, x1, z1; } HksWall;   // zone flags: 1 use, 2 once, 4 touch, 8 area with four corners
 enum { OP_END, OP_TEXT, OP_SAY, OP_MSG, OP_VOICE, OP_SOUND, OP_MOVIE, OP_SET, OP_CLEAR, OP_IF, OP_IFNOT,
        OP_GOTO, OP_ROOM, OP_WAIT, OP_LOCK, OP_UNLOCK, OP_CAMERA, OP_SAVE, OP_WALLON, OP_WALLOFF, OP_VSUB, OP_CAMSET, OP_PIC, OP_PICOFF, OP_WALK, OP_WALKBG, OP_WALKSPEED, OP_NPC, OP_NPCOFF, OP_RAND, OP_DEMO, OP_DEMOOFF };
 enum { W_NONE, W_TEXT, W_WAIT, W_SAVE, W_VOICE, W_CONTINUE, W_VSUB, W_WALK };
@@ -418,6 +418,12 @@ static void check_zones(int down) {
         HksZone *z = &s_zone[i];
         if (strcmp(roomName(z->room), g_room.name)) continue;
         bool in = px >= z->x0 && px <= z->x1 && pz >= z->z0 && pz <= z->z1;
+        if (z->flags & 8) {                                 // an area of the game's own table: starts whenever he stands in it, its label asks the flags
+            const s16 *v = (const s16 *)(s_data + s_h->o_poly) + z->poly * 8; bool c = false;
+            if (in) for (int k = 0, j = 3; k < 4; j = k++) if ((v[2 * k + 1] > pz) != (v[2 * j + 1] > pz) && px < (v[2 * j] - v[2 * k]) * (pz - v[2 * k + 1]) / (v[2 * j + 1] - v[2 * k + 1]) + v[2 * k]) c = !c;
+            const u32 *o = &s_code[z->pc]; if (c && !((o[0] == OP_IF && flag(o[1])) || (o[0] == OP_IFNOT && !flag(o[1])))) { run(z->pc); return; }
+            continue;
+        }
         bool was = (s_inside[i >> 5] >> (i & 31)) & 1;
         if (in) s_inside[i >> 5] |= 1u << (i & 31); else s_inside[i >> 5] &= ~(1u << (i & 31));
         bool done = (s_zoneDone[i >> 3] >> (i & 7)) & 1;

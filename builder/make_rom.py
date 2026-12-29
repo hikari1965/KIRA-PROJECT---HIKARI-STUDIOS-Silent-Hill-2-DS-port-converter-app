@@ -61,7 +61,7 @@ def tasks(a):
         add('film_' + n, 'films', [p(C + 'hdkmpeg.py', '%s/movie/%s.bik' % (D, n), o, *q, '--fps', 20)], weight=max(5, os.path.getsize('%s/movie/%s.bik' % (D, n)) >> 19) if os.path.exists('%s/movie/%s.bik' % (D, n)) else 5, out=[o])
         add('filmsound_' + n, 'sound', [p(T + 'mkfilmsound.py', D + '/movie', L + '/audio', n)], weight=5, out=['%s/audio/%s.hda' % (L, 'ending' if n == 'end' else n)])
     add('voices', 'sound', [p(T + 'afs.py', D + '/sound/adx/voice/voice.afs', L + '/voice', CF + 'voices.txt'), p(T + 'mksound.py', 'voice', L + '/voice', L + '/snd/voice', 16000)], weight=209, out=[L + '/snd/voice/v000.hda'])
-    add('opening', 'pictures', [p(B + '/small.py', 'opening', G, PK, L + '/opening')], need=[fx], weight=2, out=[L + '/opening/main.hks', L + '/opening/v118.sub', L + '/opening/redpaper.pic'])
+    add('opening', 'pictures', [p(B + '/small.py', 'opening', G, PK, L + '/opening')], need=[fx], weight=2, out=[L + '/opening/main.hks', L + '/opening/v118.sub', L + '/opening/redpaper.pic', L + '/opening/map.hkp'])
     add('music', 'sound', [p(T + 'mksound.py', 'music', PK + '/sound', L + '/snd/music', 16000)], need=[t1], weight=74)
     add('effects', 'sound', [p(T + 'mksound.py', 'se', PK + '/sound/se/se.bnk', L + '/snd/se.hsb')], need=[t1], weight=2, out=[L + '/snd/se.hsb'])
     # --- pictures

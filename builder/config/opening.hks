@@ -75,7 +75,14 @@ room ca11 -167 300 1990 0
 npc agl_agl -2190 0 -1930 65
 end
 
-zone angela_meet ca11 -2360 -1980 -1750 -1250 enter once -> angela_scene
+# Nobody passes the cemetery without meeting her: the six areas of the game's own table (Stg_forest, events 12 to 17), and a strip before the gate for safety.
+area angela_a12 ca11 -1590 -1240 -2361 -1984 -1047 -1982 -1047 -1982 -> angela_scene
+area angela_a13 ca11 -1590 -1240 -2362 -974 -2361 -1984 -2361 -1984 -> angela_scene
+area angela_a14 ca11 -653 -2001 -1823 -1981 -1414 -2622 -510 -2494 -> angela_scene
+area angela_a15 ca11 -885 -1984 -680 -2558 525 -2398 428 -1983 -> angela_scene
+area angela_a16 ca11 -2362 -1382 -2362 -472 -2975 -549 -3018 -1187 -> angela_scene
+area angela_a17 ca11 -2361 -671 -2363 205 -3206 254 -3073 -812 -> angela_scene
+area angela_last ca11 -5300 -9000 -4400 -9000 -4400 9000 -5300 9000 -> angela_scene
 :angela_scene
 if angela_met no_talk
 lock

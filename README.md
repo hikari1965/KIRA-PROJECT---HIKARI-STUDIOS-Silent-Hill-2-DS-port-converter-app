@@ -50,7 +50,7 @@ Silent Hill 2/
 Use an untouched installation. Extra files do no harm, but the app stops when one of the game's own files is missing or was replaced (packs with new textures, films or sound do that) and tells you which.
 
 ### 3. Get the app
-Download `KIRA-PROJECTS-1.0.0.zip` from [Releases](https://github.com/hikari1965/KIRA-PROJECTS/releases), open it and move **KIRA PROJECTS** to your Applications folder.
+Download `KIRA-PROJECTS-1.0.1.zip` from [Releases](https://github.com/hikari1965/KIRA-PROJECTS/releases), open it and move **KIRA PROJECTS** to your Applications folder.
 
 The app has no paid Apple signature, so macOS stops it the first time: **right-click the app, choose Open, then Open again**. On newer versions of macOS: System Settings > Privacy & Security > Open Anyway.
 
@@ -86,11 +86,20 @@ If it stops on two white screens, start it through [nds-bootstrap](https://githu
 ## How well does it work?
 
 It is a conversion for a console with 4 MB of memory: 20 pictures a second, reduced models and small textures.
-- Tested on a DS and a DSi **in an accurate emulator** (melonDS): the opening from the first room to the cemetery gate, the story from there to an ending, 830 walks through the rooms, and 115 staged scenes. 798 of the walks reach their goal; most of the others are cut short by a scene, a monster or a locked door.
+- Tested on a DS and a DSi **in an accurate emulator** (melonDS): the opening from the first room to the cemetery gate, the story from there to an ending, 830 walks through the rooms, and 115 staged scenes. For 1.0.1 the opening was tested again in the file the app makes, with every way into Angela's scene; the other tests ran on a build with the same engine change. 798 of the walks reach their goal; most of the others are cut short by a scene, a monster or a locked door.
 - The converted game that this app makes has **not yet been played on a real console**. Earlier builds of the same DS program and the same conversion have, on a DS with a flash card and on a DSi.
 - The app was tested on macOS 12 with one copy of the game (the English Director's Cut). Other macOS versions and other language editions are not tested.
 - Known: some far figures are very simple; a few rooms show small gaps in walls; the DS shows less detail than the PC in every room.
 - Faults you find: please open an issue with the place in the game, your console, your card, and `KIRA_LOG.txt` from the card.
+
+## Changes
+
+**1.0.1** (29 December 2026)
+- The meeting with Angela in the cemetery can no longer be walked past. It starts from the same six areas as in the original.
+- The lower screen shows the town map in the opening, once James has it.
+- The build scripts can be started as this page says.
+
+A DS file made with 1.0.0 stays as it is. To get the changes, make it again with the new app.
 
 ## Where everything comes from
 

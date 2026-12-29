@@ -7,6 +7,7 @@ Script language (one command per line, '#' starts a comment, "..." strings, numb
 
   start ROOM [x y z angle]          where a new game begins (room name from rooms.txt)
   zone NAME ROOM x0 z0 x1 z1 (enter|use|touch) [once] -> LABEL
+  area NAME ROOM x0 z0 x1 z1 x2 z2 x3 z3 -> LABEL      four corners in order (a triangle: the last one twice); starts when James is inside
                                     a floor rectangle (cm) that runs LABEL when the walker walks in
                                     (enter), presses A inside it (use), or is inside it / bumps into
                                     a wall in it (touch: fires again after the walker backs off);
@@ -52,7 +53,7 @@ def compile_script(src):
     rooms, ridx = [], {}
     flags, fidx = ['has_map'], {'has_map': 0}       # flag 0 is reserved: the engine shows the town map on the touch screen when set
     labels, fixups, wall_refs = {}, [], []
-    code, zones, walls, widx = [], [], [], {}
+    code, zones, walls, widx, polys = [], [], [], {}, []
     start = None
 
     def s(t):
@@ -115,6 +116,11 @@ def compile_script(src):
             x0, z0, x1, z1 = (int(float(v)) for v in a[2:6])
             zones.append([s(a[0]), r(a[1]), min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1),
                           {'enter': 0, 'use': 1, 'touch': 4}[kind] | (2 if once else 0), a[a.index('->') + 1], n])
+        elif cmd == 'area':
+            if len(a) != 12 or a[10] != '->':
+                raise ScriptError('line %d: area NAME ROOM x0 z0 x1 z1 x2 z2 x3 z3 -> LABEL' % n)
+            v = [int(float(q)) for q in a[2:10]]; polys.append(struct.pack('<8h', *v))
+            zones.append([s(a[0]), r(a[1]), min(v[::2]), min(v[1::2]), max(v[::2]), max(v[1::2]), 8, a[11], n, len(polys) - 1])
         elif cmd == 'wall':
             if len(a) < 6:
                 raise ScriptError('line %d: wall NAME ROOM x0 z0 x1 z1 [off]' % n)
@@ -174,7 +180,7 @@ def compile_script(src):
     for z in zones:
         if z[7] not in labels:
             raise ScriptError('line %d: no label %s' % (z[8], z[7]))
-        zrec.append(struct.pack('<HHhhhhHHI', z[0], z[1], z[2], z[3], z[4], z[5], z[6], 0, labels[z[7]]))
+        zrec.append(struct.pack('<HHhhhhHHI', z[0], z[1], z[2], z[3], z[4], z[5], z[6], z[9] if len(z) > 9 else 0, labels[z[7]]))
     if start is None:
         raise ScriptError('no start command')
     sblob = b''.join(t.encode('utf-8') + b'\0' for t in strings)
@@ -195,11 +201,12 @@ def compile_script(src):
     o_room = put(rblob)
     o_zone = put(b''.join(zrec))
     o_wall = put(b''.join(walls))
+    o_poly = put(b''.join(polys))
     o_code = put(struct.pack('<%dI' % len(code), *[v & 0xFFFFFFFF for v in code]))   # negatives: two's complement
     o_start = put(struct.pack('<6i', start[0], *start[1]))
     hdr = struct.pack('<4sHH16I', b'HKSC', 1, len(flags), len(strings), o_soff, o_str, len(rooms), o_room,
                       len(zones), o_zone, len(code), o_code, o_start,
-                      labels.get('newgame', NONE), labels.get('loaded', NONE), len(walls), o_wall, 0, 0)
+                      labels.get('newgame', NONE), labels.get('loaded', NONE), len(walls), o_wall, o_poly, 0)
     return hdr + bytes(body), {'strings': len(strings), 'rooms': rooms, 'zones': len(zones),
                                'flags': len(flags), 'code_words': len(code), 'labels': len(labels)}
 
