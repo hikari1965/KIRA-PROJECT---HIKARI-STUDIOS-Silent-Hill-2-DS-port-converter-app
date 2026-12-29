@@ -1,0 +1,16 @@
+# never game data, never a finished game
+*.nds
+*.sav
+work/
+out/
+dist/
+local/
+# built here
+builder/bin/
+*.so
+engine/build/
+engine/*.nds
+engine/build.log
+__pycache__/
+*.pyc
+.DS_Store

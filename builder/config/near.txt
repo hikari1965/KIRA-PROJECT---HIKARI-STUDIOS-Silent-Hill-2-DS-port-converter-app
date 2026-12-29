@@ -1,0 +1,93 @@
+hi agl_agl 620
+thing boat_boat 300
+hi edi_hhh_edi 620
+hi edi_lll_edi 620
+thing item_b_ami 200
+thing item_b_bol 200
+thing item_b_cha 200
+thing item_b_clo 200
+thing item_b_d00 200
+thing item_b_d01 200
+thing item_b_d02 200
+thing item_b_d03 200
+thing item_b_d05 200
+thing item_b_d06 200
+thing item_b_d08 200
+thing item_b_d10 200
+thing item_b_d1x 200
+thing item_b_d8x 200
+thing item_b_doo 720
+thing item_b_dor 200
+thing item_b_hul 200
+thing item_b_ori 200
+thing item_b_piz 200
+thing item_b_rei 200
+thing item_b_rop 200
+thing item_b_tan 200
+thing item_b_tel 200
+thing item_bdcard 160
+hi item_dm2 620
+hi item_dmr 620
+thing item_i_colt 160
+thing item_i_flight 160
+thing item_i_handgun 160
+thing item_i_hari 160
+thing item_i_headphone 160
+thing item_i_j_light 160
+thing item_i_juice 160
+thing item_i_kakuzai 160
+thing item_i_key_clock 160
+thing item_i_keycou 160
+thing item_i_keyelevator 160
+thing item_i_keyspe 160
+thing item_i_knife 160
+thing item_i_letter 160
+thing item_i_letterm 160
+thing item_i_lring 160
+thing item_i_magazine 160
+thing item_i_mdrug 160
+thing item_i_mtablet 160
+thing item_i_needle 160
+thing item_i_oil 160
+thing item_i_photo 160
+thing item_i_purse 160
+thing item_i_radio 160
+thing item_i_revo 160
+thing item_i_video 160
+hi item_inu 620
+hi item_mx2 620
+hi jms_hhh_jms 620
+hi jms_hhl_jms 620
+hi jms_hll_jms 620
+hi jms_lll_jms 620
+hi lau_lau 620
+hi mar_hhh_mar 620
+hi mar_lll_mar 620
+hi mar_lxx_mar 620
+hi mry_mry 620
+hi mxx_mxx 620
+mid agl_agl 620
+mid edi_hhh_edi 620
+mid edi_lll_edi 620
+mid jms_hhh_jms 620
+mid jms_hhl_jms 620
+mid jms_hll_jms 620
+mid jms_lll_jms 620
+mid lau_lau 620
+mid mar_hhh_mar 620
+mid mar_lll_mar 620
+mid mar_lxx_mar 620
+mid mry_mry 620
+mid mxx_mxx 620
+en scu_scu 620 300
+en mkn_mkn 620 300
+en ike_ike 640 320
+en pap_pap 1000 340
+en bos_bos 1100 420
+en nse_nse 640 300
+en red_red 800 0
+en oni_oni 800 0
+en arm_arm 620 300
+en xoo_xoo 640 300
+en tyu_tyu 180 0
+en boat_boat 300 0

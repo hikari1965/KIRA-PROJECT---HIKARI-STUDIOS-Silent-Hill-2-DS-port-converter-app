@@ -1,0 +1,113 @@
+# The opening of the game: restroom, parking place, forest, well, cemetery. Places are measured by hand (cm in the room, angles in degrees); from the gate
+# of the cemetery on, the game's own tables run everything. No text of the game stands here: {03:28} = message 28 of stage 3, read from the player's copy.
+start er01 150 -156 -30 16
+:newgame
+movie toilet
+end
+
+zone exit_restroom er01 140 -302 270 -245 enter -> to_parking
+:to_parking
+room ob01 2006 -562 -357 180
+lock
+demo tenbou
+wait 1140
+vsub v118
+demooff
+unlock
+end
+
+wall road_limit ob01 3225 -2400 4800 2500
+zone road_limit_touch ob01 3200 -2400 4800 2500 enter -> road_back_ev
+:road_back_ev
+lock
+text {03:0}
+walk 3100 here
+unlock
+end
+wall camera_side ob01 -1400 726 3700 2200
+wall far_side ob01 -4800 864 4800 2600
+
+zone car ob01 870 -520 1200 -170 use -> take_map
+:take_map
+if has_map map_done
+set has_map
+walloff forest_block
+lock
+pic incar
+wait 40
+pic incar_map
+text {03:28}
+picoff
+end
+:map_done
+text {03:3}
+end
+
+wall forest_block ob01 -1650 -1150 -1350 -850
+zone forest_gate ob01 -1750 -1250 -1250 -750 enter -> forest_touch
+:forest_touch
+if has_map to_forest
+lock
+text {03:2}
+walk -1150 here
+unlock
+end
+:to_forest
+room ca04 -471 300 1381 95
+end
+
+zone save_spot ca12 480 -1060 800 -740 use -> save_here
+:save_here
+lock
+pic redpaper
+text {04:0}
+save "Forest"
+picoff
+end
+
+zone ca04_exit ca04 -520 -2400 60 -1900 touch -> to_ca12
+:to_ca12
+room ca12 -371 300 1650 39
+end
+zone ca12_exit ca12 -440 -2150 -50 -1850 use -> to_cemetery
+:to_cemetery
+room ca11 -167 300 1990 0
+npc agl_agl -2190 0 -1930 65
+end
+
+zone angela_meet ca11 -2360 -1980 -1750 -1250 enter once -> angela_scene
+:angela_scene
+if angela_met no_talk
+lock
+movie hakaba
+demo haka_agl
+wait 42
+vsub v053
+demooff
+npc agl_agl -2190 0 -1930 65
+room ca11 -2296 300 -1716 225
+set angela_met
+unlock
+end
+
+zone angela_talk ca11 -2314 -2073 -2068 -1779 use -> angela_again
+:angela_again
+ifnot angela_met no_talk
+lock
+rand talk_h
+demo haka_agl_i
+vsub v055
+demooff
+npc agl_agl -2190 0 -1930 65
+room ca11 -2340 300 -1763 261
+goto talk_end
+:talk_h
+demo haka_agl_h
+vsub v054
+demooff
+npc agl_agl -2190 0 -1930 65
+room ca11 -2340 300 -1725 284
+:talk_end
+unlock
+:no_talk
+end

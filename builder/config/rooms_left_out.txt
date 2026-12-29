@@ -1,0 +1,11 @@
+# rooms the game never shows on a DS (parts of other rooms, or not used by the story)
+ca10
+ca14
+ca02
+cb90
+cb99
+cc61
+ps67
+cc58
+cc59
+cd10

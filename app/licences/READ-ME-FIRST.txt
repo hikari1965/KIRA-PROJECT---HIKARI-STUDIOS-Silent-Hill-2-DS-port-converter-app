@@ -1,0 +1,11 @@
+KIRA PROJECTS itself: GPL-3.0-or-later (LICENSE). Source: https://github.com/hikari1965/KIRA-PROJECTS
+
+Inside the app are also:
+- sh2conv, from sh23ds by ankushKun, commit 986917f, changed (paths, texture step left out). GPL-3.0. https://github.com/ankushKun/sh23ds
+- BlocksDS 2.0.2: libnds, maxmod, dswifi, libxm7, C library and the ARM7 program (Zlib, MIT and others, see BLOCKSDS.txt); ndstool, unchanged (GPL-3.0). https://github.com/blocksds/sdk
+- FFmpeg 9.1, unchanged, as separate programs (LGPL-2.1-or-later, no GPL parts). Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+  SHA-256 733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1, configured with
+  --arch=x86_64 --disable-autodetect --enable-zlib --disable-x86asm --disable-doc --disable-ffplay --disable-network --disable-debug --disable-avdevice --enable-static --disable-shared
+- Python 3.12, NumPy, Pillow, OpenBLAS and the libraries they load, as built by conda-forge (PYTHON-AND-LIBRARIES.txt).
+  libgcc, libgfortran, libquadmath: GPL-3.0 with the GCC Runtime Library Exception.
+Nothing of the game is inside.

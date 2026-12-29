@@ -1,0 +1,11 @@
+# number of the weapon in the engine, model in the install, 1 = plain pieces, triangles
+4 chr/wp/wp_handgun.mdl 1 60
+6 chr/wp/wp_shotgun.mdl 1 60
+8 chr/wp/wp_riflgun.mdl 1 60
+10 chr2/wp/wp_colt.mdl 1 90
+12 chr/wp/wp_sp.mdl 1 60
+13 chr/wp/wp_kakuzai.mdl 1 60
+14 chr/wp/wp_pipe.mdl 1 60
+15 chr/wp/wp_nata.mdl 1 60
+16 chr/wp/wp_csaw.mdl 1 60
+17 chr2/wp/wp_chinanife.mdl 1 90
