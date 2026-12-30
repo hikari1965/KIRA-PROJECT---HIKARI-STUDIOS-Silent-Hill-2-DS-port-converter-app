@@ -20,6 +20,7 @@ static int s_room = -1, s_room_stage = -1;
 // ---------------------------------------------------------------- stage 34, the labyrinth's first part
 
 static float s_lift_gate = 450.0f, s_lift_gv, s_lift_t, s_lift_y, s_lift_step, s_lift_accel_end;
+static float s_lift_arr_t, s_lift_open, s_lift_ov;   // 0x1d8621c, 0x1d86210, 0x1d86214
 
 static int ring_outer(void) { return p_flag(317) | p_flag(318) << 1; }   // EvProgControlCube's rings
 static int ring_inner(void) { return p_flag(319) | p_flag(320) << 1; }
@@ -28,24 +29,36 @@ static int ring_inner(void) { return p_flag(319) | p_flag(320) << 1; }
 // the outer and about y by the inner ring, 0x522 about y by both) and works out which of its two
 // doors are open (table 0x8d41a4: 325 the south one, 326 the north one, as EvProgControlCube does);
 // the lift room (0x78) starts its timers again, or shows the lift at the bottom once it has gone down
-// (flag 605); the room behind the bars (0x89) has Maria there once she is found alive (327, until
+// (flag 653); the room behind the bars (0x89) has Maria there once she is found alive (327, until
 // 368; flag 328; the PC places character 0x106, which the port does not draw).
+// Quarter turns of the two rings, also between two places while the cube turns. The small cube on its stand starts from the
+// position it was dealt (flags 321..324, FlagInit 0x582d6d..): the stand turns by the inner ring plus 323 / 324, the cube rolls
+// between the two hands (bone 1) by the outer ring minus 321 / 322.
+void cube_pose(float a, float b)
+{
+	void stagemdl_spin(int kind, int bone, float x, float y);
+	const float q = 1.5707964f;
+	int c = p_flag(321) | p_flag(322) << 1, d = p_flag(323) | p_flag(324) << 1;
+	stagemdl_turn(0x521, a * q, b * q, 0.0f);
+	stagemdl_turn(0x522, 0.0f, (b + d) * q, 0.0f);
+	stagemdl_spin(0x522, 1, (c - a) * q, 0.65f);
+}
 static void labyrinth_room(int room)
 {
 	static const u8 table[16] = { 2, 1, 2, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
 	if (room == 0x87) {
 		int a = ring_outer(), b = ring_inner();
-		const float q = 1.5707964f;
-		stagemdl_turn(0x521, a * q, b * q, 0.0f);
-		stagemdl_turn(0x522, 0.0f, b * q, 0.0f);
+		cube_pose(a, b);
 		ev_flag_set(325, table[a * 4 + b] != 0);
 		ev_flag_set(326, table[a * 4 + b] > 1);
 	} else if (room == 0x78) {
 		s_lift_gv = s_lift_step = s_lift_accel_end = s_lift_t = 0.0f;
 		if (p_flag(314)) {
-			p_set(605);                 // FLAGW_576 |= 0x2000
+			p_set(653);                 // 0x582d05: 0x1f7d630 |= 0x2000 (605 was wrong; sh23ds 40591e5)
 			s_lift_y = -45600.0f;
 			s_lift_gate = 450.0f;
+			s_lift_open = 450.0f;       // 0x1d86210: the gate stands open, its wait is over
+			s_lift_arr_t = 2.0f;        // 0x1d8621c
 		} else {
 			s_lift_y = 0.0f;
 		}
@@ -295,7 +308,7 @@ static void well_wall_tick(int room)
 // (600 at full speed) and slowing the same way near the bottom; at the bottom flag 314 opens the
 // way out and the save point, and with the prison map the labyrinth map's flag 29 is set too. The
 // PC moves the room's models; the port keeps the timing and the flags.
-static float s_lift_arr_t, s_lift_open, s_lift_ov, s_fan;   // 0x1d8621c, 0x1d86210, 0x1d86214
+static float s_fan;   // 0x1d8621c, 0x1d86210, 0x1d86214
 static void lift_tick(float dt)
 {
 	if (p_flag(314)) {

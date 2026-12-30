@@ -4,7 +4,7 @@ usage: mkprops.py <install data dir> <3DS port event tables dir> <out props.bin>
 The lists of what stands where stay in the port's own tables (stagemdl.txt, itemmdl.txt); this tool only reduces the models they name.
 Pack (little endian): 'HKP1' u16 models, u16 0; index per model 40 bytes: char name[24] ("folder/name"), u32 offset, u32 size, u16 radius_cm, u16 tris, s16 0 x2
 Model blob: u8 textures, u8 first group of the plain version (0 = only one version; the groups before it are the detailed one), u8 pos_shift (1 unit of a vertex = 2^shift / 4096 m; 128 + n: 1 / 2^n), u8 0, u16 groups, u16 lists; groups x { s16 bone (-1 = fixed), s16 centre_cm[3], u16 radius_cm, u16 tris };
-  hdr per texture 16 bytes: u16 w, h; u8 flags (1 = colour 0 is clear), pad; u16 avg colour, u32 texel offset, u32 palette offset;
+  hdr per texture 16 bytes: u16 w, h; u8 flags (1 = colour 0 is clear, 2 = 256 colours), pad; u16 avg colour, u32 texel offset, u32 palette offset;
   per list 12 bytes: u8 group, u8 texture (255 none), u16 colour, u32 offset, u32 words. Offsets from the blob start."""
 import os, re, struct, sys, math
 import numpy as np
@@ -15,10 +15,11 @@ from hdkactor import pack_list
 from hkastrip import strips as mkstrips
 from PIL import Image
 U = 500.0; C = H.C
-MOVING = {'lsi': (0x12, 0x13, 0x32, 0x33, 0x1e, 0x1f, 0x3e, 0x3f)}            # bones the stage code moves (falling stairs)
+MOVING = {'cub': (1,), 'lsi': (0x12, 0x13, 0x32, 0x33, 0x1e, 0x1f, 0x3e, 0x3f)}            # bones the stage code moves (falling stairs)
 KIND_MOVING = {0x530: (0, 1)}                                                 # lift gates
 
 def target(ext, n, name):
+    if name == 'cub': return min(n, 780 if n > 1000 else 300)      # the cube of the labyrinth is looked at in close-up: six faces, told apart by the colour of their eyes
     if name == 'tlr': return 560
     if name == 'gom': return 420
     t = (n if n <= 280 else 200) if ext < .3 else 90 if ext < .7 else 130 if ext < 1.4 else 180 if ext < 2.6 else 230 if ext < 4 else 300
@@ -122,7 +123,7 @@ def model(data, folder, name, moving, log=print, near=None):
     for c in set(M.tolist()): tint[c] = K[M == c].mean(0)
     # one thing, or many spread over the map: then each gets its own share and its own bounds (drawn only when in view)
     cl = clusters(P, min(.6, ext * .07)) if ext > 1.2 and name != 'tlr' else np.zeros(n0, int); R = []; bones = []
-    ids_ = sorted(set(cl.tolist())); want = sum(target(np.ptp(P[cl == c].reshape(-1, 3), axis=0).max(), int((cl == c).sum()), name) for c in ids_); cap_ = 800 if ext < 6 else 1e9; fit = min(1, cap_ / want)
+    ids_ = sorted(set(cl.tolist())); want = sum(target(np.ptp(P[cl == c].reshape(-1, 3), axis=0).max(), int((cl == c).sum()), name) for c in ids_); cap_ = 800 if ext < 6 and name != 'cub' else 1e9; fit = min(1, cap_ / want)
     if len(ids_) > 200: cl[:] = 0; ids_ = [0]; fit = 1
     first_far = 0
     plain = PLAIN.get(name, 1) if near else 1
@@ -134,6 +135,10 @@ def model(data, folder, name, moving, log=print, near=None):
                 keep = q[H.visible(P[q], size=max(.0006, e / 260))] if len(q) > 40 else q
                 if not len(keep): continue
                 a_, b_, c_, _ = reduce(P[keep], UV[keep], M[keep], G[keep] * 0, max(12, int(target(e, len(q), name) * fit * times))); R.append((a_, b_, c_, np.full(len(a_), len(bones)))); bones.append(g)
+    if name == 'cub':                                                               # the twelve eyes stay as they are, 5 mm out of the reduced faces
+        t = UV.mean(1); q = np.nonzero(((t[:, 0] > .86) & (t[:, 1] < .535)) | ((t[:, 0] > .045) & (t[:, 0] < .315) & (t[:, 1] > .33) & (t[:, 1] < .47)))[0]
+        out_ = P[q].mean(1) - [0, .65, 0]; k = np.abs(out_).argmax(1); d_ = np.zeros((len(q), 1, 3)); d_[np.arange(len(q)), 0, k] = np.sign(out_[np.arange(len(q)), k]) * .005
+        R.append((P[q] + d_, UV[q], M[q], np.full(len(q), bones.index(1))))
     P1, UV1, M1, G1 = (np.concatenate([r[i] for r in R]) for i in range(4))
     shift = 0
     while np.abs(P1).max() * 4096 / (1 << shift) > 32000: shift += 1
@@ -169,13 +174,14 @@ def model(data, folder, name, moving, log=print, near=None):
                 while q < s * .75 and q < cap: q *= 2
                 size.append(q)
             if size[0] * size[1] > 64 * 128: size[1] = 64
+            if name == 'cub': size = [256, 256]
             ua = sub[:, :, 3] < 8; cut = bool(.02 < ua.mean() < .93) and not name.startswith('x_')      # (pickups: the alpha is how much they shine, not holes)
             #              # (a door whose picture is clear all over is drawn solid: its opacity is not used)
             if cut: sub[:, :, 3] = np.where(sub[:, :, 3] < 8, 0, 255)
             tc = np.clip(tint[c], 0, 1); sub[:, :, :3] = np.clip(sub[:, :, :3] * (tc if tc.max() > .05 else 1), 0, 255)
-            e = TX.encode(sub, size[0], size[1], cut, force_bpp=4); ti = len(texs)
+            e = TX.encode(sub, size[0], size[1], cut, force_bpp=8 if name == 'cub' else 4); ti = len(texs)
             op = sub[sub[:, :, 3] > 100][:, :3] if (sub[:, :, 3] > 100).any() else sub.reshape(-1, 4)[:, :3]; av = op.mean(0).astype(int) >> 3
-            texs.append((size[0], size[1], 1 if cut else 0, int(av[0] | av[1] << 5 | av[2] << 10), e)); box = (x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h)
+            texs.append((size[0], size[1], (1 if cut else 0) | (2 if name == 'cub' else 0), int(av[0] | av[1] << 5 | av[2] << 10), e)); box = (x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h)
             UV1[sel] = np.dstack([(uu[..., 0] - box[0]) / box[2] * size[0], (uu[..., 1] - box[1]) / box[3] * size[1]])
         dc = [int(x * 31) for x in tint[c]]; dc = dc if c >= 0 or min(dc) < 29 else [20, 19, 18]; colr = dc[0] | dc[1] << 5 | dc[2] << 10
         for gi, g in enumerate(groups):

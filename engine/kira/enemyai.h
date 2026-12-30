@@ -40,7 +40,7 @@ static bool turn_to(Enemy *e, int want, int step) { int df = ((want - e->angle) 
 // one step ahead (cm/s), stops at James and at walls; false: the way was blocked
 static bool step_on(int i, float v) {
     Enemy *e = &s_e[i]; float a = e->angle * 6.2831853f / 32768, l = v * VBL_PER_FRAME / 60, nx = e->x + sinf(a) * l, nz = e->z - cosf(a) * l, ox = e->x, oz = e->z;
-    float jx = nx - g_e.pl.x * 100.0f / 4096, jz = nz - g_e.pl.z * 100.0f / 4096, near_ = e->fam == F_TYU ? 34 : 52, jd = jx * jx + jz * jz;
+    float jx = nx - g_e.pl.x * 100.0f / 4096, jz = nz - g_e.pl.z * 100.0f / 4096, near_ = e->fam == F_TYU ? 44 : 64, jd = jx * jx + jz * jz;
     if (jd < near_ * near_ && e->st != S_CRAWL) { float cx = e->x - g_e.pl.x * 100.0f / 4096, cz = e->z - g_e.pl.z * 100.0f / 4096; if (jd < cx * cx + cz * cz) return true; }
     for (int j = 0; j < MAXE; j++) if (j != i && s_e[j].used && s_e[j].st < S_DOWN) { float qx = nx - s_e[j].x, qz = nz - s_e[j].z, o = qx * qx + qz * qz; if (o < 3600 && o > .01f) { o = sqrtf(o); nx += qx / o * 3; nz += qz / o * 3; } }
     fx fy;

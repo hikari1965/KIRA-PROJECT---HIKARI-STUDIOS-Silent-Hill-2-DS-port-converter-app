@@ -439,6 +439,43 @@ void enemy_update(bool locked, int down) {
     }
 }
 
+#ifdef HDK_GAME
+// Bodies are solid. The rule of the original as the 3DS port sh23ds found it (enemy_push_apart): whoever walks into the other gives way; James is 35 cm wide, the
+// monsters 30 (Lying Figure, Mannequin, nurse, Pyramid Head), 20 (creepers), 50 (the hotel pair). x0, z0: where James stood before his step. The dead lie flat: no body.
+static float body_of(const Enemy *e) {
+    if (!e->used || e->id == 999 || e->life < 0 || e->st >= S_DOWN || e->type == 12) return 0;
+    if (e->fam == F_IKE || e->fam == F_BOS || e->fam == F_NONE) return 0;      // they hang in the air or fly
+    return e->fam == F_TYU ? 45 : on_floor(e) ? 55 : e->fam == F_ONI ? 85 : 65;
+}
+#ifdef HDK_EVLOG
+int g_bodyT[4];                                      // tests: pictures with a monster near, with bodies 10 cm or more in each other, 25 cm or more, worst (cm)
+static void body_meter(void) { float jy = g_e.pl.y * 100.0f / 4096; for (int i = 0; i < MAXE; i++) { Enemy *e = &s_e[i]; float dx, dz, r = body_of(e), d = dist_to(e, &dx, &dz); if (!r || d > 300 || fabsf(e->y - jy) > 120) continue; int o = (int)(r - d); g_bodyT[0]++; if (o >= 10) g_bodyT[1]++; if (o >= 25) g_bodyT[2]++; if (o > g_bodyT[3]) g_bodyT[3] = o; } }
+#endif
+void bodies_apart(fx x0, fx z0) {
+    if (!game_on() || g_demoOn || g_jamesHp <= 0 || s_hold || g_boat) return;
+    if (g_scriptLock && !s_atk && !s_stomp && !s_hurtT) return;                  // a scene places him
+#ifdef BODY_OLD
+    body_meter(); return;
+#endif
+    Pose *p = &g_e.pl; float jy = p->y * 100.0f / 4096; bool walked = abs(p->x - x0) + abs(p->z - z0) > 8;
+    for (int pass = 0; pass < 2; pass++) for (int i = 0; i < MAXE; i++) {
+        Enemy *e = &s_e[i]; float r = body_of(e); if (!r || fabsf(e->y - jy) > 120) continue;
+        float dx, dz, d = dist_to(e, &dx, &dz); if (d >= r) continue;
+        if (d < 1) { float a = p->angle * 6.2831853f / 32768; dx = -sinf(a); dz = cosf(a); d = 1; }
+        float o = r - d + .5f; if (o > 35) o = 35;                               // at most his own width a picture
+        bool path = e->fam == F_RED && (e->phase == B_LEAVE || e->wait > 0);     // on the stairs he keeps to his way
+        if (walked || path || s_hurtT) {                                         // James gives way; what a wall leaves over is the monster's
+            col_on() ? (void)col_move_fx(&p->x, &p->y, &p->z, (fx)(dx / d * o * 40.96f), (fx)(dz / d * o * 40.96f), 900, 130) : (void)0;
+            d = dist_to(e, &dx, &dz); if (d >= r || path) continue; if (d < 1) d = 1; o = r - d; if (o > 35) o = 35;
+        }
+        fx X = (fx)(e->x * 40.96f), Y = (fx)(e->y * 40.96f), Z = (fx)(e->z * 40.96f);
+        if (col_on() && col_move_fx(&X, &Y, &Z, (fx)(-dx / d * o * 40.96f), (fx)(-dz / d * o * 40.96f), 600, 125)) e->x = X / 40.96f, e->y = Y / 40.96f, e->z = Z / 40.96f;
+    }
+#ifdef HDK_EVLOG
+    body_meter();
+#endif
+}
+#endif
 bool enemy_near(int cm) {
     float dx, dz; for (int i = 0; i < MAXE; i++) if (s_e[i].used && s_e[i].st < S_DOWN && dist_to(&s_e[i], &dx, &dz) < cm) return true;
     return false;
@@ -448,6 +485,9 @@ static void draw_fig(int slot, float x, float y, float z, int angle, const char 
     actor_slot(slot);
     if (actor_ready()) {
         int c = actor_clip_find(clip); if (c < 0) c = actor_clip_find("idle"); if (c < 0) c = 0;
+        // The plain figure saves nothing where there is no lighter mesh (Pyramid Head: 900 polygons plain, 921 in his own skin), and the lighter mesh is about half
+        // of the plain one: in a crowded picture he lost his skin for the rest of the fight. Plain is left for skins that have no room.
+        fine = fine == 1 || !actor_has_mid() ? 1 : 2;
         actor_fine(fine == 1 || (fine == 2 && actor_has_mid())); if (fine == 2) actor_mid(true); u32 lit = actor_lit((int)(x * 40.96f), (int)(y * 40.96f), (int)(z * 40.96f), false); glPushMatrix();
         glTranslatef32((int)(x * 40.96f), (int)(y * 40.96f), (int)(z * 40.96f));
         glRotateYi(-angle);

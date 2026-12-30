@@ -309,18 +309,18 @@ static bool trun(int prim, int n) {                           // the corners of 
     else for (int i = 0; i + 3 < n; i += 2) if (!tquad(v + i, v + i + 1, v + i + 3, v + i + 2)) return false;
     return true;
 }
-static bool s_tessFull;
+static bool s_tessFull;                                              // no memory at this moment: the piece asks again later (it is not one that cannot be lit)
 static int tess(int c, bool div, int lines) {                           // the corners of a chunk; div: with a copy of its list where the big polygons are divided
     Room *r = &g_room; struct TChunk *t = &r->tc[c]; const HdkChunk *ch = &r->chunk[c];
     if (!s_w) {      // one piece: the hash and six tables behind it (a DS takes it only where the light is used, torch_free)
         if (!big_ram()) { TV_MAX = 1400; TO_MAX = 24000; VU_MAX = 6000; VR_MAX = 16000; TESS_ALL = 640 << 10; }
-        u32 z = sizeof *s_w + TV_MAX * sizeof(TV) + TO_MAX * 4 + VU_MAX * (sizeof(VU) + 2) + VR_MAX * 4; static int no; if (!big_ram() && ((no && g_vbl - no < 600) || heap_free() < (int)z + (500 << 10))) return false;      // (each try takes the memory of the room made ready)
-        no = 0; if (!(s_w = malloc(z))) { no = g_vbl | 1; return false; }
+        u32 z = sizeof *s_w + TV_MAX * sizeof(TV) + TO_MAX * 4 + VU_MAX * (sizeof(VU) + 2) + VR_MAX * 4; static int no; if (!big_ram() && ((no && g_vbl - no < 600) || heap_free() < (int)z + (500 << 10))) { s_tessFull = true; return false; }      // (each try takes the memory of the room made ready)
+        no = 0; if (!(s_w = malloc(z))) { no = g_vbl | 1; s_tessFull = true; return false; }
         s_w->to = (u32 *)(s_w + 1); s_w->v = (VU *)(s_w->to + TO_MAX); s_w->tv = (TV *)(s_w->v + VU_MAX); s_w->head = (u16 *)(s_w->tv + TV_MAX); s_w->next = s_w->head + VU_MAX; s_w->off = s_w->next + VR_MAX;
     }
     if (s_job.c != c || s_job.div != div) {
-        job_end(); if (div && !(s_job.at = malloc((ch->batch_count + 1) * 4))) return false;
-        if (t->v && !t->w) { if (!(s_job.own = malloc(r->cwords[c] * 2))) { job_end(); return false; } const u16 *o = t->ref; for (u32 i = 0; i < t->nv; i++) for (int k = t->v[i].refs; k--; ) s_job.own[*o++] = t->v[i].c; }
+        job_end(); if (div && !(s_job.at = malloc((ch->batch_count + 1) * 4))) { s_tessFull = true; return false; }
+        if (t->v && !t->w) { if (!(s_job.own = malloc(r->cwords[c] * 2))) { job_end(); s_tessFull = true; return false; } const u16 *o = t->ref; for (u32 i = 0; i < t->nv; i++) for (int k = t->v[i].refs; k--; ) s_job.own[*o++] = t->v[i].c; }
         s_job.c = c; s_job.b = 0; s_job.div = div; s_on = s_nv = s_nr = 0; memset(s_w->hash, 0xff, sizeof s_w->hash);
     }
     s_job.idle = 0; u32 *at = s_job.at; bool ok = true; const int t0 = g_vbl * 263 + vline();
@@ -354,7 +354,7 @@ static int tess(int c, bool div, int lines) {                           // the c
     if (!ok || !s_nv) { free(at); return false; }
     if (div && !big_ram() && s_on > 11000 && s_tessBytes + s_on * 4 + s_nv * sizeof(VU) + s_nr * 2 > TESS_ALL / 2) { free(at); return false; }      // a very big piece only where the room is simple (the wall with the writing, ap42): elsewhere it took the light of three others
     if (s_tessBytes + s_on * 4 + s_nv * sizeof(VU) + s_nr * 2 > TESS_ALL) { free(at); s_tessFull = true; return false; }       // no room now: later, when another piece has gone
-    u32 *w = div ? malloc(s_on * 4) : NULL; VU *v = malloc(s_nv * sizeof *v); u16 *ref = malloc(s_nr * 2); if ((div && !w) || !v || !ref) { free(w); free(v); free(ref); free(at); return false; }
+    u32 *w = div ? malloc(s_on * 4) : NULL; VU *v = malloc(s_nv * sizeof *v); u16 *ref = malloc(s_nr * 2); if ((div && !w) || !v || !ref) { free(w); free(v); free(ref); free(at); s_tessFull = true; return false; }
     if (div) memcpy(w, s_w->to, s_on * 4);
     memcpy(v, s_w->v, s_nv * sizeof *v); u16 *o = ref; for (int i = 0; i < s_nv; i++) for (int k = s_w->head[i]; k != 0xffff; k = s_w->next[k]) *o++ = s_w->off[k];
     if (t->v) { u8 hot = t->hot; tfree(t, r->clist[c]); DC_FlushRange(r->clist[c], r->cwords[c] * 4); t->hot = hot; }

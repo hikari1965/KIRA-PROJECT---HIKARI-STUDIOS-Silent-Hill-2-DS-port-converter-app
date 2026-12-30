@@ -173,8 +173,13 @@ void cams_update(bool snap) {
             q->angle = (int)(a * (32768.0f / 6.2831853f)) & 32767;
             walk_update(0, KEY_UP);
         }
-    } else
-    walk_update(g_scriptLock ? 0 : keysDown(), held);
+    } else {
+#ifdef HDK_GAME
+        void bodies_apart(fx, fx); fx wx = g_e.pl.x, wz = g_e.pl.z; walk_update(g_scriptLock ? 0 : keysDown(), held); if (!snap) bodies_apart(wx, wz);
+#else
+        walk_update(g_scriptLock ? 0 : keysDown(), held);
+#endif
+    }
     Pose *p = &g_e.pl;
 #ifdef HDK_GAME
     if (enemy_james_rises()) return;
@@ -212,7 +217,7 @@ void cams_update(bool snap) {
     if (g_scriptEyeOn) {   // scripted close-up shot (camset)
         ex = CM2FX(g_scriptEye[0]); ey = CM2FX(g_scriptEye[1]); ez = CM2FX(g_scriptEye[2]);
         tx = CM2FX(g_scriptEye[3]); ty = CM2FX(g_scriptEye[4]); tz = CM2FX(g_scriptEye[5]);
-        g_e.fovy = DEG(50); g_e.camFree = true; snap = true;
+        extern int g_scriptFov; g_e.fovy = g_scriptFov ? g_scriptFov : DEG(50); g_e.camFree = true; snap = true;
     }
 #ifdef HDK_PROPCAM
     { bool stagemdl_nearest(fx *p); fx q[3]; if (!g_demoOn && stagemdl_nearest(q)) {      // test: look at the nearest pickup / object from close by

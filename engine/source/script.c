@@ -47,7 +47,7 @@ static bool s_canSave;
 extern volatile int g_vbl;
 bool g_scriptLock;                      // walker frozen
 bool g_npcOn; int g_npcPos[4]; char g_npcRoom[24]; bool g_scriptBlank; int g_walkPct = 100; bool g_scriptWalk; int g_walkQ[4][2], g_walkN;
-bool g_scriptEyeOn; int g_scriptEye[6];
+bool g_scriptEyeOn; int g_scriptEye[6], g_scriptFov;
 int g_scriptCam = -1;                   // held camera road or -1
 
 typedef struct { u32 a, b; char *spk, *txt; } Sub;

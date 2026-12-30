@@ -41,7 +41,7 @@ static bool s_fine;                                // the next figure is drawn w
 // Filled in the vertical blank (actor_vblank): a bank is out of the picture while it is written.
 #define PAGE 256
 #define PAGE_COL 512
-static struct { int who, want, body, tex[DTEX], used; bool ok; } s_seat[2] = { { -1, -1 }, { -1, -1 } };
+static struct { int who, want, body, tex[DTEX], used; bool ok; u32 born; } s_seat[2] = { { -1, -1 }, { -1, -1 } }; static u32 s_bornSeen[2];
 static void seat_empty(int k) { for (int i = 0; i < DTEX; i++) { if (s_seat[k].tex[i] && s_seat[k].tex[i] != s_seat[k].body) glDeleteTextures(1, &s_seat[k].tex[i]); s_seat[k].tex[i] = 0; } s_seat[k].ok = false; s_seat[k].who = -1; }
 void actor_seats_init(void) {
     for (int k = 0; k < 2; k++) {
@@ -80,11 +80,38 @@ static void seat_fill(int k, int n) {
         int q[64], m = 0, id0 = 0; while (m < 64) { glGenTextures(1, &q[m]); if (!m) id0 = q[0]; glBindTexture(GL_TEXTURE_2D, q[m]); if (!glTexImage2D(0, 0, GL_RGB256, 64, 64, 0, TEXGEN_OFF, NULL)) { glDeleteTextures(1, &q[m]); break; } m++; }
         g_seatFail[2] = m * 4; g_seatFail[3] = id0; while (m > 0) glDeleteTextures(1, &q[--m]); }
 #endif
-    if (!ok) seat_empty(k); else { s_seat[k].ok = true; s_seat[k].who = n; }
+    if (!ok) seat_empty(k); else { s_seat[k].ok = true; s_seat[k].who = n; s_seat[k].born++; }
 }
 extern volatile int g_vbl;
+// The pictures of the figures are looked at again about once a second (a few words of each): if anything wrote over them, the log says what and they are put back.
+static struct { u32 pix, pal, ram; int level; } s_sum[2];
+static u32 mix(u32 h, const vu32 *p, u32 words) { u32 st = words / 48 | 1; for (u32 i = 0; i < words; i += st) h = (h ^ p[i]) * 16777619u; return h; }
+static void seat_sum(int k, u32 *pix, u32 *pal, u32 *ram) {
+    int n = s_seat[k].who; *pix = *pal = *ram = 2166136261u; u32 cr = VRAM_CR; u8 e = VRAM_E_CR;
+    struct { const vu32 *p; u32 w; bool c; } a[DTEX * 3]; int m = 0;
+    for (int p = 0; p < s_dt[n].np; p++) if (s_dt[n].part[p].kind == 4 && s_dt[n].part[p].bone < DTEX && m + 3 <= DTEX * 3) {
+        const u8 *h = s_dt[n].b + s_dt[n].part[p].off; int w = h[0] | h[1] << 8, hh = h[2] | h[3] << 8, fmt = h[4], nc = h[6] | h[7] << 8, t = s_seat[k].tex[s_dt[n].part[p].bone]; if (!t) continue;
+        glBindTexture(GL_TEXTURE_2D, t); a[m].p = (const vu32 *)glGetTexturePointer(t); a[m].w = (fmt == GL_COMPRESSED ? w * hh / 4 : fmt == GL_RGB16 ? w * hh / 2 : w * hh) / 4; a[m++].c = false;
+        if (fmt == GL_COMPRESSED) { a[m].p = (const vu32 *)glGetTextureExtPointer(t); a[m].w = w * hh / 32; a[m++].c = false; }
+        a[m].p = (const vu32 *)glGetColorTablePointer(t); a[m].w = nc / 2; a[m++].c = true;
+        *ram = mix(*ram, (const vu32 *)h, (w * hh / 4) / 4);
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    vramSetBankA(VRAM_A_LCD); vramSetBankB(VRAM_B_LCD); vramSetBankC(VRAM_C_LCD); vramSetBankD(VRAM_D_LCD); vramSetBankE(VRAM_E_LCD);
+    for (int i = 0; i < m; i++) if (a[i].p) { if (a[i].c) *pal = mix(*pal, a[i].p, a[i].w); else *pix = mix(*pix, a[i].p, a[i].w); }
+    vramRestorePrimaryBanks(cr); VRAM_E_CR = e;
+}
+static void seat_check(void) {
+    extern bool g_still; static u32 tick; static int who[2] = { -1, -1 }, said; int k = ++tick & 1; if ((tick >> 1) % 10 || g_still || !g_room.data) return;
+    if (!s_seat[k].ok || s_seat[k].who < 0 || !s_dt[s_seat[k].who].b || !s_dt[s_seat[k].who].part) { who[k] = -1; return; }
+    u32 x, y, r; seat_sum(k, &x, &y, &r); int n = s_seat[k].who;
+    if (who[k] != n || s_seat[k].born != s_bornSeen[k] || s_sum[k].level != bright_level()) { who[k] = n; s_bornSeen[k] = s_seat[k].born; s_sum[k].pix = x; s_sum[k].pal = y; s_sum[k].ram = r; s_sum[k].level = bright_level(); return; }
+    if (x == s_sum[k].pix && y == s_sum[k].pal && r == s_sum[k].ram) return;
+    if (said < 20) { said++; log_add("  %s: figure %d:%s%s%s damaged, put back\n", g_room.name, n, x != s_sum[k].pix ? " pictures" : "", y != s_sum[k].pal ? " colours" : "", r != s_sum[k].ram ? " file in memory" : ""); log_write(); }
+    s_seat[k].want = n; who[k] = -1;
+}
 // right after the vertical blank began (main.c): one figure a frame (about 40 KB)
-void actor_vblank(void) { for (int k = 0; k < 2; k++) if (s_seat[k].want >= 0) { int n = s_seat[k].want; s_seat[k].want = -1; seat_fill(k, n); if (!s_seat[k].ok) { s_dt[n].part = NULL; s_dt[n].again = g_vbl + 400; } return; } }
+void actor_vblank(void) { for (int k = 0; k < 2; k++) if (s_seat[k].want >= 0) { int n = s_seat[k].want; s_seat[k].want = -1; seat_fill(k, n); if (!s_seat[k].ok) { s_dt[n].part = NULL; s_dt[n].again = g_vbl + 400; static int said; if (said < 20) { said++; log_add("  %s: figure %d is plain, no room for its pictures\n", g_room.name, n); } } return; } seat_check(); }
 void actor_first(void) { if (s_dt[0].b && s_dt[0].part && !s_dt[0].b[6]) { seat_fill(0, 0); if (!s_seat[0].ok) { s_dt[0].part = NULL; s_dt[0].again = g_vbl + 400; } else s_seat[0].used = g_vbl; } }      // James before the new room's pictures: he keeps his own skin in its first picture, and stays out of bank D
 static struct { int tex[DTEX]; bool ok; } s_own[ACTOR_SLOTS];               // scene objects (header byte 6): small textures of their own, no seat
 static int seat_of(int n) { for (int k = 0; k < 2; k++) if (s_seat[k].ok && s_seat[k].who == n) return k; return -1; }

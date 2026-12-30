@@ -50,7 +50,7 @@ Silent Hill 2/
 Use an untouched installation. Extra files do no harm, but the app stops when one of the game's own files is missing or was replaced (packs with new textures, films or sound do that) and tells you which.
 
 ### 3. Get the app
-Download `KIRA-PROJECTS-1.0.2.zip` from [Releases](https://github.com/hikari1965/KIRA-PROJECTS/releases), open it and move **KIRA PROJECTS** to your Applications folder.
+Download `KIRA-PROJECTS-1.0.3.zip` from [Releases](https://github.com/hikari1965/KIRA-PROJECTS/releases), open it and move **KIRA PROJECTS** to your Applications folder.
 
 The app has no paid Apple signature, so macOS stops it the first time: **right-click the app, choose Open, then Open again**. On newer versions of macOS: System Settings > Privacy & Security > Open Anyway.
 
@@ -86,13 +86,23 @@ If it stops on two white screens, start it through [nds-bootstrap](https://githu
 ## How well does it work?
 
 It is a conversion for a console with 4 MB of memory: 20 pictures a second, reduced models and small textures.
-- Tested on a DS and a DSi **in an accurate emulator** (melonDS): the opening from the first room to the cemetery gate, the story from there to an ending, 830 walks through the rooms, and 115 staged scenes. For 1.0.1 and 1.0.2 only the opening was tested again in the file the app makes; the other tests ran on a build of our own with the same changes. 798 of the walks reach their goal; most of the others are cut short by a scene, a monster or a locked door.
+- Tested on a DS and a DSi **in an accurate emulator** (melonDS): the opening from the first room to the cemetery gate, the story from there to an ending, 830 walks through the rooms, and 115 staged scenes. For 1.0.3 the opening (DS and DSi) was tested in the file the app makes, and the cube with the app's data and a test build of the DS program; the story, the walks, the scenes and a minute of each of the nine boss fights (played by a script, not to their end) ran on a build of our own with the same changes. 798 of the walks reach their goal; most of the others are cut short by a scene, a monster or a locked door.
 - The converted game that this app makes has **not yet been played on a real console**. Earlier builds of the same DS program and the same conversion have, on a DS with a flash card and on a DSi.
 - The app was tested on macOS 12 with one copy of the game (the English Director's Cut). Other macOS versions and other language editions are not tested.
 - Known: some far figures are very simple; a few rooms show small gaps in walls; the DS shows less detail than the PC in every room.
 - Faults you find: please open an issue with the place in the game, your console, your card, and `KIRA_LOG.txt` from the card.
 
 ## Changes
+
+**1.0.3** (30 December 2026)
+- The cube of the labyrinth has a screen of its own: the cube is seen from close by on the upper screen and turns slowly, the buttons are on the touch screen (the D-pad works too). Before, there were only two numbers. The six faces keep their eye colours.
+- Monsters are solid: James can no longer walk through them.
+- Pyramid Head could lose his skin in a crowded picture and stay smooth and grey for the rest of the fight. He keeps it.
+- A staged scene waits until its figures and its room are read from the card. With a slow card the first shots could be missing.
+- The lift of the labyrinth: its gate opens and stays open as in the original, and the two leaves no longer cross each other.
+- If something writes over the pictures of a figure, the game puts them back and notes it in `KIRA_LOG.txt`.
+- A piece of a room that found no memory for the flashlight for a moment stayed without its own light until the room was left. It asks again later now.
+- Not solved for certain: on a real DSi Pyramid Head's pictures were seen damaged during the fight on the stairs. We could not make it happen in the emulator. If you see it, please send us `KIRA_LOG.txt`.
 
 **1.0.2** (29 December 2026)
 - Objects no longer stay away when memory is short. The body with the apartment gate key could be missing after a longer play, and other objects in the town, the apartments and the hospital too.

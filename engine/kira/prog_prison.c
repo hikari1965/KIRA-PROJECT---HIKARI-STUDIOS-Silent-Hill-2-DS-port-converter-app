@@ -402,38 +402,81 @@ static int s34_get_great_knife(Prog* p) { return p_item_get(p, 0xf, 0x26); }
 // 0x581e20 EvProgControlCube: the cube room. Two rings turn in quarter steps: the outer one's
 // position is flags 317 / 318, the inner one's 319 / 320; the table at 0x8d41a4 then opens the
 // ways out (flag 325 one door, 326 the other).
+// The picture is the PC's: James steps aside, its close-up camera (from 0x8d41e0; the PC looks at 0x8d41f0, lens 400) looks at the cube, and each
+// press turns it slowly (the outer ring 1.5 quarters, the inner 3 radians a second). The touch screen has the buttons (pads.c).
+void cube_pose(float a, float b);
+void p_eye(const float eye[3], const float at[3], float lens);
+bool p_fade_done(void);
+static float toward(float v, float to, float step) { return v < to ? (v + step > to ? to : v + step) : (v - step < to ? to : v - step); }
 static int s34_control_cube(Prog* p)
 {
 	static const u8 table[16] = { 2, 1, 2, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
-	int a = p_flag(317) | p_flag(318) << 1;
-	int b = p_flag(319) | p_flag(320) << 1;
+	static const Pad pads[] = {
+		{ 88, 6, 168, 62, NULL, KEY_UP }, { 6, 68, 86, 124, NULL, KEY_LEFT }, { 170, 68, 250, 124, NULL, KEY_RIGHT },
+		{ 88, 130, 168, 186, NULL, KEY_DOWN }, { 6, 150, 70, 186, "Back", KEY_B } };
+	static float from[3], yaw, ra, rb;      // where he stood; the rings as shown, in quarter turns
+	static int a, b;                        // where they are going (not wrapped)
+	static u32 next;                        // a press made while it still turns
 	switch (p->step) {
 	case 0:
 		p_lock(p, true);
-		p->step = 8;
-		// fallthrough
-	case 8:
-		g_progPad = true;
-		if (p->down & KEY_DUP) { a = (a + 1) & 3; p_se(0x4970); p_se(0x4972); }
-		if (p->down & KEY_DDOWN) { a = (a + 3) & 3; p_se(0x4970); p_se(0x4972); }
-		if (p->down & KEY_DRIGHT) { b = (b + 1) & 3; p_se(0x4971); p_se(0x4972); }
-		if (p->down & KEY_DLEFT) { b = (b + 3) & 3; p_se(0x4971); p_se(0x4972); }
-		ev_flag_set(317, a & 1);
-		ev_flag_set(318, a >> 1 & 1);
-		ev_flag_set(319, b & 1);
-		ev_flag_set(320, b >> 1 & 1);
-		ev_flag_set(325, table[a * 4 + b] != 0);
-		ev_flag_set(326, table[a * 4 + b] > 1);
-		{
-			char buf[200];
-			snprintf(buf, sizeof buf, "\n   Outer ring  %d / 4     (Up, Down)\n   Inner ring  %d / 4     (Left, Right)\n", a + 1, b + 1);
-			p_panel(buf);
-		}
-		if (!(p->down & KEY_B))
+		p_fade(1);
+		p->step = 3;
+		return 0;
+	case 3:
+		if (!p_fade_done())
 			return 0;
+		{
+			static const float eye[3] = { 20300.0f, -860.0f, -23600.08f }, at[3] = { 20000.0f, -700.0f, -24050.0f };
+			a = p_flag(317) | p_flag(318) << 1;
+			b = p_flag(319) | p_flag(320) << 1;
+			ra = a, rb = b, next = 0;
+			p_player(from, &yaw);
+			p_place(20270.0f, 0.0f, -22600.0f, -3.1415927f);
+			p_eye(eye, at, 480.0f);      // from the PC's place, a little nearer and at the cube: the screen is small
+		}
+		pads_open("Turn the cube", pads, 5);
+		p_fade(4);
+		p->step = 8;
+		return 0;
+	case 8: {
+		u32 k = p->down | pads_press();
+		pads_light(p->held);
+		if (k & (KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT | KEY_B))
+			next = k;
+		if (ra == a && rb == b && next) {
+			k = next, next = 0;
+			if (k & KEY_B) {
+				p_fade(1);
+				p->step = 4;
+				return 0;
+			}
+			int da = k & KEY_DUP ? 1 : k & KEY_DDOWN ? -1 : 0, db = k & KEY_DLEFT ? 1 : k & KEY_DRIGHT ? -1 : 0;      // (the PC has left and right the other way round; here the face goes where the arrow points)
+			a += da, b += db;
+			if (da) { p_se(0x4970); p_se(0x4972); }
+			if (db) { p_se(0x4971); p_se(0x4972); }
+			int i = a & 3, j = b & 3;
+			ev_flag_set(317, i & 1);
+			ev_flag_set(318, i >> 1 & 1);
+			ev_flag_set(319, j & 1);
+			ev_flag_set(320, j >> 1 & 1);
+			ev_flag_set(325, table[i * 4 + j] != 0);
+			ev_flag_set(326, table[i * 4 + j] > 1);
+		}
+		ra = toward(ra, a, 1.5f * p->dt);
+		rb = toward(rb, b, 1.909859f * p->dt);
+		cube_pose(ra, rb);
+		return 0;
+	}
+	case 4:
+		if (!p_fade_done())
+			return 0;
+		pads_close();
+		p_eye(NULL, NULL, 0.0f);
+		p_place(from[0], from[1], from[2], yaw);
+		p_fade(4);
 		// fallthrough
 	default:
-		p_panel(NULL);
 		p_lock(p, false);
 		return 1;
 	}

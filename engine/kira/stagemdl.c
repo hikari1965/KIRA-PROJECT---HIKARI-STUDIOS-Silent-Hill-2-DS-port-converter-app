@@ -28,6 +28,7 @@ static Place s_p[MAXP]; static int s_np, s_stage = -1;
 static struct { int model; u8 *b; int tex[4]; u32 used; } s_m[MAXM]; static u32 s_tick;
 static struct { int kind, bone; float d[3]; } s_bone[12];
 static struct { int kind; float r[3]; } s_turn[4];
+static struct { int kind, bone; float x, y; } s_spin;                   // one bone rolls about the model's x axis, y metres up (the cube between its two hands)
 static float s_play = -1; static bool s_bed;
 static char s_room[24];
 
@@ -39,6 +40,7 @@ void stagemdl_turn(int kind, float x, float y, float z) {
     int k = 0; while (k < 3 && s_turn[k].kind && s_turn[k].kind != kind) k++;
     s_turn[k].kind = kind; s_turn[k].r[0] = x; s_turn[k].r[1] = y; s_turn[k].r[2] = z;
 }
+void stagemdl_spin(int kind, int bone, float x, float y) { s_spin.kind = kind; s_spin.bone = bone; s_spin.x = x; s_spin.y = y; }
 void stagemdl_maria_bed(bool on) { s_bed = on; }
 void stagemdl_music_box(float t) { s_play = t; }
 
@@ -132,7 +134,7 @@ static int load(int model, bool close) {
     for (int i = 0; i < hd->ntex && i < 4; i++) {
         int n = 0; if (!glGenTextures(1, &n)) break;
         glBindTexture(GL_TEXTURE_2D, n);
-        if (glTexImage2D(0, 0, GL_RGB16, t[i].w, t[i].h, 0, TEXGEN_OFF | GL_TEXTURE_WRAP_S | GL_TEXTURE_WRAP_T | (t[i].flags & 1 ? GL_TEXTURE_COLOR0_TRANSPARENT : 0), b + t[i].px) && glColorTableEXT(0, 0, 16, 0, 0, (const u16 *)(b + t[i].pal))) s_m[at].tex[i] = n;
+        if (glTexImage2D(0, 0, t[i].flags & 2 ? GL_RGB256 : GL_RGB16, t[i].w, t[i].h, 0, TEXGEN_OFF | GL_TEXTURE_WRAP_S | GL_TEXTURE_WRAP_T | (t[i].flags & 1 ? GL_TEXTURE_COLOR0_TRANSPARENT : 0), b + t[i].px) && glColorTableEXT(0, 0, t[i].flags & 2 ? 256 : 16, 0, 0, (const u16 *)(b + t[i].pal))) s_m[at].tex[i] = n;
         else glDeleteTextures(1, &n);
     }
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -230,7 +232,7 @@ void stagemdl_draw(void) {
         s_m[m].used = s_tick;
         fx x = p->at[0], y = p->at[1], z = p->at[2];
         if (p->lum < 0) p->lum = lum_at(x, y, z);
-        bool torch = render_torch_at(x, y, z, ix->rad); int E = p->lum * 3 / 4, S = p->lum * 5 / 8;
+        bool torch = render_torch_at(x, y, z, ix->rad); bool near = g_scriptEyeOn && p->kind == s_spin.kind; int E = near ? 31 : p->lum * 3 / 4, S = near ? 24 : p->lum * 5 / 8;      // (in its close-up the cube is lit: its faces are told apart by the colour of their eyes)
         glLight(1, RGB15(S, S, S), floattov10(.35), floattov10(-.8), floattov10(-.47));
         float r[3] = { p->rot[0], p->rot[1], p->rot[2] };
         for (int q = 0; q < 4; q++) if (s_turn[q].kind == p->kind) for (int a = 0; a < 3; a++) r[a] += s_turn[q].r[a];
@@ -272,7 +274,7 @@ void stagemdl_draw(void) {
         for (int qi = 0; qi < no; qi++) {
             int q = ord[qi]; if (ls[q].grp < ga || ls[q].grp >= gb) continue;
             const Grp *gr = &g[ls[q].grp]; int d[3] = { 0, 0, 0 }; bool mv = false;
-            if (gr->bone >= 0) for (int a = 0; a < 12; a++) if (s_bone[a].kind == p->kind && s_bone[a].bone == gr->bone) { for (int e = 0; e < 3; e++) d[e] = (int)(s_bone[a].d[e] * (e ? -8.192f : 8.192f)); mv = true; }
+            if (gr->bone >= 0) for (int a = 0; a < 12; a++) if (s_bone[a].kind == p->kind && s_bone[a].bone == gr->bone) { bool tn = turned(p->kind); for (int e = 0; e < 3; e++) d[e] = (int)(s_bone[a].d[e] * (e ? -8.192f : 8.192f)) * (tn && e != 1 ? -1 : 1); mv = true;      /* a half-turned model: its offsets go the other way (sh23ds 40591e5; the lift's gate closed where it opens) */ }
             if (hd->ngrp > 1) {
                 int C[3], rr = (gr->rad * sc / 100) >> 4; for (int e = 0; e < 3; e++) C[e] = (gr->c[e] * sc / 100 + d[e]) >> 4;
                 int dx = ((x - g_e.ex) >> 4) + ((R[0] * C[0] + R[1] * C[1] + R[2] * C[2]) >> 12), dy = ((y - g_e.ey) >> 4) + ((R[3] * C[0] + R[4] * C[1] + R[5] * C[2]) >> 12), dz = ((z - g_e.ez) >> 4) + ((R[6] * C[0] + R[7] * C[1] + R[8] * C[2]) >> 12), lim = far + rr;
@@ -286,6 +288,7 @@ void stagemdl_draw(void) {
             int c = tq == 255 ? ls[q].col : tex ? 0x7FFF : tx[tq].avg;
             GFX_SPECULAR_EMISSION = (u32)(((c & 31) * E / 31) | ((c >> 5 & 31) * E / 31) << 5 | ((c >> 10 & 31) * E / 31) << 10) << 16;
             glPushMatrix(); if (mv) glTranslatef32(d[0], d[1], d[2]);
+            if (s_spin.kind == p->kind && gr->bone == s_spin.bone) { fx h = (fx)(s_spin.y * sc); glTranslatef32(0, h, 0); glRotateXi(ANG(s_spin.x)); glTranslatef32(0, -h, 0); }
             glScalef32(u, u, u);
             while (DMA_CR(0) & DMA_BUSY) {}
             DMA_SRC(0) = (u32)(b + ls[q].off); DMA_DEST(0) = 0x4000400; DMA_CR(0) = DMA_FIFO | ls[q].words;

@@ -37,10 +37,11 @@ static bool read_block(int w) {                        // next block into buffer
 }
 
 int g_demoFog;      // m: a scene that looks farther than its room's fog lets through
+static int s_t0, s_last, s_hold, s_lost;               // the clock of a scene waits for its first pictures, and for a long read later on
 static bool start(const char *name, bool full) {
     demo_stop(); snprintf(g_demoName, sizeof g_demoName, "%s", name);
     char path[64]; snprintf(path, sizeof path, "nitro:/demo/%s.hds", name);
-    s_f = fopen(path, "rb"); if (!s_f) return false;
+    s_t0 = g_vbl; s_f = fopen(path, "rb"); if (!s_f) { log_add("  scene %s did not open\n", name); return false; }
     g_demoFog = !strcmp(name, "end_rebirth_d") ? 45 : 0;     // the boat seen from 17 m and more: over the lake's 12 m of fog there would be nothing to see
     setvbuf(s_f, NULL, _IOFBF, 8192);
     struct __attribute__((packed)) { char m[4]; u16 n; u8 nch, z; s16 voice, vstart; s32 org[3]; s16 msg; u16 nmsg; } h;
@@ -69,7 +70,8 @@ static bool start(const char *name, bool full) {
     { void figlight_scene(const char *, const fx *); figlight_scene(name, s_off); }
 #endif
     s_cur = 0; s_block = 0; s_frame = 0; read_block(0); read_block(1);
-    s_full = full; s_voiceOn = s_done = false; s_v0 = g_vbl; g_demoOn = true;
+    s_full = full; s_voiceOn = s_done = false; s_v0 = s_last = g_vbl; s_hold = 4; g_demoOn = true;
+    { int n = 0; for (int i = 0; i < s_nch; i++) { actor_slot(s_c[i].slot); if (!actor_ready()) n++; actor_slot(0); } if (full) log_add("  scene %s: %d figures, %d missing, read in %d ms", name, s_nch, n, (g_vbl - s_t0) * 1000 / 60); }
     demo_tick();
     return true;
 }
@@ -79,7 +81,7 @@ int demo_frame(void) { return s_frame; }
 bool demo_done(void) { return !g_demoOn || s_done; }
 
 void demo_stop(void) {
-    if (g_demoOn && s_full) { if (s_voiceOn) audio_stop(); ui_dialog_clear(); }
+    if (g_demoOn && s_full) { if (s_voiceOn) audio_stop(); ui_dialog_clear(); if (s_lost) log_add("  the scene waited %d ms for the card\n", s_lost * 1000 / 60); s_lost = 0; }
     g_demoOn = false;
 #ifdef HDK_GAME
     { void figlight_scene(const char *, const fx *); figlight_scene(NULL, NULL); }
@@ -98,6 +100,17 @@ void demo_pause(int vbls) { s_v0 += vbls; }
 extern fx g_lampPos[3]; extern int g_lampDir[3]; void lamp_body(void);
 void demo_tick(void) {
     if (!g_demoOn) return;
+    // Its figures and the pieces of the room come from the card after the start: the clock ran on meanwhile, and a slow card swallowed the first shots.
+#ifdef DEMO_SLOW                                     // tests: a card that needs four seconds more
+    if (s_hold == 3) { for (int i = 0; i < 240; i++) swiWaitForVBlank(); }
+#endif
+#ifdef DEMO_OLDCLOCK
+    if (s_hold > 0) s_hold--;
+#else
+    if (s_hold > 0) { s_v0 = g_vbl; if (!--s_hold && s_full) log_add(", first picture after %d ms\n", (g_vbl - s_t0) * 1000 / 60); s_lost = 0; }
+    else if (g_vbl - s_last > 20 && !s_voiceOn) { s_v0 += g_vbl - s_last - 3; s_lost += g_vbl - s_last - 3; }
+#endif
+    s_last = g_vbl;
     int f = (g_vbl - s_v0) / 2;
     if (f < 0) f = 0;
     if (s_full) {

@@ -97,6 +97,12 @@ extern PTouch g_ptouch; extern bool g_progPad;      // g_progPad: a panel withou
 int p_near(const s16 (*pos)[2], int n, int reach);                       // the place nearest to the stylus, -1 none
 bool p_button(const s16 (*pos)[2], int n, int reach, int *cur);          // slides over buttons; true when it is lifted from one (*cur)
 int p_roll(const s16 (*pos)[2], int n, int rx, int ry, int *which);      // a wheel: +1 rolled up or tapped, -1 rolled down, 0 nothing
+// pads.c: a page of buttons on the touch screen while the room stays on the upper one. label NULL: an arrow, by its key.
+typedef struct { s16 x0, y0, x1, y1; const char *label; u32 key; } Pad;
+void pads_open(const char *title, const Pad *pad, int n);
+void pads_close(void);
+u32 pads_press(void);                               // the key of the button the stylus came down on, 0 none
+void pads_light(u32 held);                          // the buttons under the stylus or held on the console shine
 int p_riddle(void);                                 // gRiddleDifficulty
 const char* p_stage_text(int msg);
 int p_rand(void);                                   // the PC's rand (0x448810)

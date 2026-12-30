@@ -4,7 +4,7 @@
 
 | Work | By | Licence |
 |---|---|---|
-| `builder/sh2conv/`: tables, events, rooms, texts and scene data read from the PC game; the list of files of the Director's Cut; some of the game logic in `engine/kira/` | [sh23ds](https://github.com/ankushKun/sh23ds), ankushKun (commit 986917f, changed here) | GPL-3.0 |
+| `builder/sh2conv/`: tables, events, rooms, texts and scene data read from the PC game; the list of files of the Director's Cut; some of the game logic in `engine/kira/` | [sh23ds](https://github.com/ankushKun/sh23ds), ankushKun (commit 986917f, changed here; the lift of the labyrinth after commit 40591e5; the look of the touch buttons and the rule how people and monsters push each other after its `touchui.c` and `enemy.c`) | GPL-3.0 |
 | Fixes and research on the PC program that sh23ds builds on | [Silent Hill 2: Enhanced Edition](https://github.com/elishacloud/Silent-Hill-2-Enhancements), Elisha Riedlinger and contributors | |
 | Notes on the file formats (no code copied) | [SilentHillDatabase](https://github.com/Polymega/SilentHillDatabase) by Polymega and contributors, [SH2_map](https://github.com/alanm20/SH2_map) by alanm20 | |
 | DS toolchain, libnds, maxmod, ndstool | [BlocksDS](https://github.com/blocksds/sdk) and its authors | Zlib, MIT, GPL-3.0 and others |

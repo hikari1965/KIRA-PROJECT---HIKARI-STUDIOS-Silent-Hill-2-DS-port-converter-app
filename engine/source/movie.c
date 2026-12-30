@@ -214,6 +214,14 @@ bool menu_page(const char *name, int cur) {
     static u16 row[128]; u16 *v = (u16 *)bgGetGfxPtr(bg); for (int y = 0; y < 192; y++) { fread(row, 1, 256, f); for (int x = 0; x < 128; x++) *v++ = row[x]; }
     fclose(f); s_picUp = s_picLow = true; swiWaitForVBlank(); for (int i = 0; i < 24; i++) BG_PALETTE_SUB[i] = s_mnPal[1][i]; menu_page_mark(cur); return true;
 }
+// an empty 256x192 picture on the touch screen, the room stays on the upper one: its pixels (the caller sets the colours)
+u16 *pic_blank_low(void) {
+    if (s_picUp) pic_hide();
+    for (int i = 0; i < 256; i++) BG_PALETTE_SUB[i] = 0;
+    videoSetModeSub(MODE_5_2D | DISPLAY_BG3_ACTIVE); vramSetBankH(VRAM_H_SUB_BG); vramSetBankI(VRAM_I_SUB_BG_0x06208000);
+    int bg = s_picBg = bgInitSub(3, BgType_Bmp8, BgSize_B8_256x256, 0, 0); bgSetPriority(bg, 0); bgSetScale(bg, 256, 256); bgSetCenter(bg, 0, 0); bgSetScroll(bg, 0, 0); bgUpdate();
+    s_picUp = s_picLow = true; return (u16 *)bgGetGfxPtr(bg);
+}
 
 void ui_panel_end(void);
 void pic_hide(void) {

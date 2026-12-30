@@ -91,6 +91,14 @@ static void h_fade(int type) {
     else if (type == 5) s_fade = s_fadeTo = 0;
 }
 bool game_fading(void) { return s_fade > 0; }
+// a puzzle's own close-up: PC units, lens 448 = the usual one; NULL: the room's camera again
+void p_eye(const float e[3], const float a[3], float lens) {
+    extern int g_scriptFov; g_scriptEyeOn = e != NULL; if (!e) { g_scriptFov = 0; roadcam_reset(); cams_update(true); return; }
+    const Tile *t = tile_of(g_room.name); if (!t) { g_scriptEyeOn = false; return; }
+    const float o[3] = { t->ox, t->oy, t->oz };
+    for (int i = 0; i < 3; i++) { float s = i ? -1 : 1; g_scriptEye[i] = (int)((s * e[i] / 500 - o[i]) * 100); g_scriptEye[3 + i] = (int)((s * (e[i] + (a[i] - e[i]) * 2) / 500 - o[i]) * 100); }
+    g_scriptFov = (int)(2 * atanf(224 / lens) * (32768 / 6.2831853f));
+}
 static bool h_fade_done(void) { return s_fade == s_fadeTo; }
 
 bool h_sheet(const char *); void h_sprite(const float xy[4][2], const float uv[4], float alpha); void sheet_flush(void);
@@ -358,13 +366,15 @@ static void inv_update(int down) {
     if (s_invDirty) { s_invDirty = false; inv_draw(); }
 }
 static bool s_map, s_reader;
+extern bool g_pads;                                     // pads.c: buttons fill the touch screen
 void game_touch_refresh(void) {
-    if (s_pic) return;
+    if (s_pic || g_pads) return;
     ui_touch_clear();
     if (s_panel[0]) { extern bool g_uiPad; g_uiPad = g_progPad; ui_panel(s_panel); g_uiPad = false; return; }
     s_map = map_touch(wx(), wy(), wz(), yaw_of(g_e.pl.angle), true); if (s_reader) { ui_touch_fine(8, 22, "Back"); return; } ui_touch_fine(8, 22, "Items"); if (s_map) ui_touch_fine(222, 22, "Map");      // tap, or X and START (hud_tap)
 }
 static bool s_warping;
+void game_pads(bool on) { if (on) { ui_touch_clear(); s_map = false; } else s_panelDirty = true; }
 // a puzzle over a still: its five moves and "back" stand below its text to tap (drawn by ui_panel); a still without a panel goes on with any tap
 static int pad_key(int x, int y) {
     if (y < 132) return 0;
@@ -376,6 +386,7 @@ static bool s_tapMap;                                   // the START of this fra
 const char *g_backWord = "Back";      // the word on a puzzle's still that leaves it
 bool pic_low(void); void still_text(int x, int y, const char *t);
 int game_hud_tap(int down) {
+    if (g_pads) return down;
     if ((down & KEY_TOUCH) && !s_on && !s_inv && !g_scriptLock && !g_demoOn && !s_pic) { touchPosition t; touchRead(&t); if (t.py >= 172 && t.px < 72) return down | KEY_X; return down; }
     if ((down & KEY_TOUCH) && prog_choice_waiting()) {                   // a tap on an answer
         const char *const *lab; int *ans; const char *title; int n = prog_choice(&lab, &ans, &title); touchPosition t; touchRead(&t);
@@ -740,7 +751,7 @@ void game_update(int down, int held) {
         save_screen(ev_stage());
     }
     if (prog_running()) {                                   // the stylus, for the puzzles: only while a panel is open and no message stands over it
-        bool on = s_panel[0] && !s_page && (!s_pic || pic_low()), h = on && (held & KEY_TOUCH), was = g_ptouch.held;
+        bool on = g_pads || (s_panel[0] && !s_page && (!s_pic || pic_low())), h = on && (held & KEY_TOUCH), was = g_ptouch.held;
         g_ptouch.press = h && !was && (down & KEY_TOUCH); g_ptouch.held = h && (was || g_ptouch.press); g_ptouch.release = was && !h;
         if (g_ptouch.held) { touchPosition t; touchRead(&t); if (t.px || t.py) { g_ptouch.x = t.px; g_ptouch.y = t.py; } }
         prog_update(down, held, DT); down = 0;

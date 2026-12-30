@@ -520,6 +520,7 @@ bool prog_update(u32 down, u32 held, float dt)
 // ---------------------------------------------------------------- engine services
 
 void p_lock(Prog* p, bool on) { p->locked = on; }
+bool p_fade_done(void) { return !s_host.fade_done || s_host.fade_done(); }
 void p_fade(int type) { if (s_host.fade) s_host.fade(type); }
 void p_se(int id) { if (s_host.se) s_host.se(id); }
 void p_panel(const char* text) { if (!text) g_progPad = false; if (s_host.panel) s_host.panel(text); }
