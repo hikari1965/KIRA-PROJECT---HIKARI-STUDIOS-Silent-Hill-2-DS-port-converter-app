@@ -1,4 +1,6 @@
-# KIRA PROJECTS
+# KIRA PROJECT - HIKARI STUDIOS
+
+## Silent Hill 2 DS port converter
 
 A small Mac app that turns **your own installed copy** of *Silent Hill 2: Director's Cut* for PC into a game for the **Nintendo DS**.
 
